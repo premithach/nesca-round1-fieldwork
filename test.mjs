@@ -41,22 +41,28 @@ test('Supported custom and preset radii reach Geoapify with correct circle filte
   assert.equal(i,radii.length);
 });
 
-test('Both place providers link directly to Google Maps coordinate pins',async(t)=>{
+test('Both place providers link to named listings with exact-coordinate directions',async(t)=>{
   const lat=12.985,lon=77.583;
   t.mock.method(globalThis,'fetch',async(url)=>{
     const u=new URL(url);
-    if(u.hostname==='api.geoapify.com')return Response.json({features:[{properties:{name:'Example pharmacy',lat,lon,place_id:'map-test'}}]});
-    return Response.json({elements:[{type:'node',id:1,lat,lon,tags:{name:'Example pharmacy',amenity:'pharmacy'}}]});
+    if(u.hostname==='api.geoapify.com')return Response.json({features:[{properties:{name:'Example pharmacy',formatted:'Example pharmacy, Main Road, Bengaluru',lat,lon,place_id:'map-test'}}]});
+    return Response.json({elements:[{type:'node',id:1,lat,lon,tags:{name:'Example pharmacy',amenity:'pharmacy','addr:street':'Main Road','addr:city':'Bengaluru'}}]});
   });
   for(const env of [{GEOAPIFY_API_KEY:'test-map-only'},{}]){
     const r=await worker.fetch(new Request('https://fieldwork.test/api/places?lat=12.98&lon=77.58&q=pharmacies&radius=5000'),env);
     assert.equal(r.status,200);
     const {results}=await r.json();assert.equal(results.length,1);
-    const map=new URL(results[0].url);assert.equal(map.origin,'https://www.google.com');assert.equal(map.pathname,'/maps/search/');assert.equal(map.searchParams.get('api'),'1');assert.equal(map.searchParams.get('query'),lat+','+lon);
+    const map=new URL(results[0].url);assert.equal(map.origin,'https://www.google.com');assert.equal(map.pathname,'/maps/search/');assert.equal(map.searchParams.get('api'),'1');assert.match(map.searchParams.get('query'),/^Example pharmacy, Main Road/);assert.equal((map.searchParams.get('query').match(/Example pharmacy/g)||[]).length,1);const dir=new URL(results[0].directionsUrl);assert.equal(dir.pathname,'/maps/dir/');assert.equal(dir.searchParams.get('destination'),lat+','+lon);
   }
 });
 
 test('Radius must be explicitly selected',async()=>{
   const res=await call('/api/places?lat=12.97&lon=77.59&q=cafe');
   assert.equal(res.status,400);assert.match((await res.json()).error,/radius/i);
+});
+
+test('Map URLs fall back to a pin when business details are missing',async(t)=>{
+  t.mock.method(globalThis,'fetch',async()=>Response.json({features:[{properties:{name:'Unknown address',lat:12.981,lon:77.581,place_id:'map-fallback'}}]}));
+  const res=await worker.fetch(new Request('https://fieldwork.test/api/places?lat=12.98&lon=77.58&q=cafes&radius=3000'),{GEOAPIFY_API_KEY:'test-map-fallback'});
+  assert.equal(res.status,200);const {results}=await res.json();assert.equal(new URL(results[0].url).searchParams.get('query'),'12.981,77.581');
 });

@@ -12,9 +12,15 @@ export const categories = [
   ['gym','fitness_centre','leisure',/\b(gyms?|fitness)\b/i],
   ['bakery','bakery','shop',/\b(bakeries|bakery|baker)\b/i]
 ];
-// Universal Maps URL opens a pin at the provider's coordinates on any device.
-export function mapUrl(lat,lon) {
-  return "https://www.google.com/maps/search/?"+new URLSearchParams({api:"1",query:lat+","+lon});
+// Prefer the named business listing; use its original coordinate pin when details are missing.
+export function mapUrl(lat,lon,name='',address='') {
+  const n=String(name||'').trim(), a=String(address||'').trim();
+  const startsWithName=a.toLowerCase()===n.toLowerCase()||a.toLowerCase().startsWith(n.toLowerCase()+',');
+  const query=n&&a?(startsWithName?a:n+', '+a):lat+','+lon;
+  return "https://www.google.com/maps/search/?"+new URLSearchParams({api:"1",query});
+}
+export function directionsUrl(lat,lon) {
+  return "https://www.google.com/maps/dir/?"+new URLSearchParams({api:"1",destination:lat+','+lon});
 }
 // Official Geoapify Places category identifiers.
 export const geoCategories={
@@ -37,7 +43,7 @@ export function normalizeGeoapify(data,lat,lon,radius,category='business',namedQ
     if(namedQuery&&(!t.name||!namedQuery.toLowerCase().split(/\s+/).every(w=>name.toLowerCase().includes(w))))return [];
     const id=t.place_id||[name,a,b].join(':');
     if(seen.has(id))return [];seen.add(id);
-    return [{id,name,category,distance,lat:a,lon:b,address:t.formatted||'',hours:t.datasource?.raw?.opening_hours??null,url:mapUrl(a,b)}];
+    return [{id,name,category,distance,lat:a,lon:b,address:t.formatted||'',hours:t.datasource?.raw?.opening_hours??null,url:mapUrl(a,b,t.name,t.formatted),directionsUrl:directionsUrl(a,b)}];
   }).sort((a,b)=>a.distance-b.distance).slice(0,50);
 }
 export function distanceKm(a,b,c,d) {
@@ -75,7 +81,8 @@ export function normalizePlaces(data,lat,lon,radius) {
     const name=t.name??'Unnamed '+category.replaceAll('_',' ');
     const key=[name.toLowerCase(),a.toFixed(4),b.toFixed(4)].join('|');
     if(seen.has(key))return [];seen.add(key);
-    return [{id:`${el.type}/${el.id}`,name,category,distance,lat:a,lon:b,address:[t['addr:housenumber'],t['addr:street'],t['addr:city']].filter(Boolean).join(' '),hours:t.opening_hours??null,url:mapUrl(a,b)}];
+    const address=[t['addr:housenumber'],t['addr:street'],t['addr:city']].filter(Boolean).join(' ');
+    return [{id:`${el.type}/${el.id}`,name,category,distance,lat:a,lon:b,address,hours:t.opening_hours??null,url:mapUrl(a,b,t.name,address),directionsUrl:directionsUrl(a,b)}];
   }).sort((a,b)=>a.distance-b.distance).slice(0,50);
 }
 export function topics(input) {

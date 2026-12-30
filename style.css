@@ -104,3 +104,8 @@ h1{font-size:clamp(32px,4.5vw,46px);line-height:1.12;letter-spacing:-1.8px;margi
 .panel select option{color:var(--ink)}
 .panel select[aria-invalid=true]{border-color:#c7584b;background-color:#fffafa}
 .panel select[aria-invalid=true]:focus{box-shadow:0 0 0 3px #eac0ba60}
+
+/* Keep map and routing actions in a single compact footer. */
+.place-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;border-top:1px solid #e7ede8;margin-top:auto;padding-top:10px}
+.place-card .place-actions a{padding:0;border:0;margin:0;font-size:14px}
+.place-card .place-actions a:last-child{color:#52675d;font-weight:600}

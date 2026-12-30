@@ -61,7 +61,7 @@ try{const d=await api('/api/places',{lat:place.lat,lon:place.lon,q,radius},signa
 $('summary').textContent=d.results.length+' places · Nearest first';
 status('Live results from '+d.source+' · '+(radius/1000)+' km radius'+(d.sourceTimestamp?' · OSM updated '+new Date(d.sourceTimestamp).toLocaleString():''));
 $('results').replaceChildren();if(!d.results.length)return clear('No matching mapped businesses. Try a larger radius or another keyword.');
-renderCards(d.results,p=>{const c=el('article',undefined,'card place-card'),top=el('div',undefined,'card-top');top.append(el('span',p.category.replaceAll('_',' '),'pill'),el('span',p.distance.toFixed(2)+' km','distance'));c.append(top,el('h3',p.name),el('p',p.address||'Address not available','place-address'));if(p.hours)c.append(el('div','Hours: '+p.hours,'meta'));c.append(link('View on map',p.url));return c});
+renderCards(d.results,p=>{const c=el('article',undefined,'card place-card'),top=el('div',undefined,'card-top');top.append(el('span',p.category.replaceAll('_',' '),'pill'),el('span',p.distance.toFixed(2)+' km','distance'));c.append(top,el('h3',p.name),el('p',p.address||'Address not available','place-address'));if(p.hours)c.append(el('div','Hours: '+p.hours,'meta'));const actions=el('div',undefined,'place-actions');actions.append(link('View on map',p.url),link('Directions',p.directionsUrl));c.append(actions);return c});
 }catch(e){error(e,id)}}
 function setPlace(p){cancelSuggestions();closePopup();resetSuggestions();gpsGeneration++;place=p;locationInput.value=p.label;fieldError('location');search(false)}
 locationInput.addEventListener('input',()=>{place=null;gpsGeneration++;fieldError('location');invalidateResults('Select a location to find nearby businesses.');status('');scheduleSuggestions()});
