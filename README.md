@@ -30,4 +30,4 @@ The build generates a standalone Cloudflare Worker module at `dist/server/index.
 
 ## Limitations
 
-Distance is straight-line, not travel time. Business metadata depends on provider coverage. The feed is article-first and platform-specific search semantics differ. Local browser checks and earlier real API checks were completed; a final externally accessible hosted browser run is still required. AI assistance was used for planning, implementation, review and testing.
+Distance is straight-line, not travel time. Business metadata depends on provider coverage. The feed is article-first and platform-specific search semantics differ. Local browser checks and earlier real API checks were completed; a final externally accessible hosted browser run is still required.
