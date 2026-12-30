@@ -40,3 +40,18 @@ test('Supported custom and preset radii reach Geoapify with correct circle filte
   for(const radius of radii){const res=await worker.fetch(new Request('https://fieldwork.test/api/places?lat=12.97&lon=77.59&q=pharmacies&radius='+radius),{GEOAPIFY_API_KEY:'test-only'});assert.equal(res.status,200);assert.deepEqual((await res.json()).results,[])}
   assert.equal(i,radii.length);
 });
+
+test('Both place providers link directly to Google Maps coordinate pins',async(t)=>{
+  const lat=12.985,lon=77.583;
+  t.mock.method(globalThis,'fetch',async(url)=>{
+    const u=new URL(url);
+    if(u.hostname==='api.geoapify.com')return Response.json({features:[{properties:{name:'Example pharmacy',lat,lon,place_id:'map-test'}}]});
+    return Response.json({elements:[{type:'node',id:1,lat,lon,tags:{name:'Example pharmacy',amenity:'pharmacy'}}]});
+  });
+  for(const env of [{GEOAPIFY_API_KEY:'test-map-only'},{}]){
+    const r=await worker.fetch(new Request('https://fieldwork.test/api/places?lat=12.98&lon=77.58&q=pharmacies&radius=5000'),env);
+    assert.equal(r.status,200);
+    const {results}=await r.json();assert.equal(results.length,1);
+    const map=new URL(results[0].url);assert.equal(map.origin,'https://www.google.com');assert.equal(map.pathname,'/maps/search/');assert.equal(map.searchParams.get('api'),'1');assert.equal(map.searchParams.get('query'),lat+','+lon);
+  }
+});
