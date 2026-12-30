@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from './dist/server/index.js';
+const call=(path)=>worker.fetch(new Request('https://fieldwork.test'+path),{});
+test('Worker serves both application pages',async()=>{for(const path of ['/marketplace','/feed']){const res=await call(path);assert.equal(res.status,200);assert.match(await res.text(),/fieldwork/)}});
+test('Worker validates input and health',async()=>{assert.equal((await call('/api/health')).status,200);assert.equal((await call('/api/places?lat=999&lon=0&q=cafe')).status,400);assert.equal((await call('/api/feed?q=')).status,400)});
+test('Worker assets return appropriate content types',async()=>{assert.match((await call('/style.css')).headers.get('Content-Type'),/text\/css/);assert.match((await call('/app.js')).headers.get('Content-Type'),/javascript/)});
+test('Worker rejects unknown routes and non-GET requests',async()=>{assert.equal((await call('/.env')).status,404);assert.equal((await worker.fetch(new Request('https://fieldwork.test/api/health',{method:'POST'}),{})).status,405)});
+test('Location autocomplete rejects empty and one-character queries',async()=>{for(const q of ['','a','%20%20']) assert.equal((await call('/api/geocode?q='+q)).status,400)});
+test('Autocomplete uses partial text with Geoapify and sanitizes results',async(t)=>{
+  const fakeFetch=t.mock.method(globalThis,'fetch',async(url)=>{
+    const u=new URL(url);
+    assert.equal(u.pathname,'/v1/geocode/autocomplete');
+    assert.equal(u.searchParams.get('text'),'Benga');
+    assert.equal(u.searchParams.get('limit'),'6');
+    return Response.json({features:[{properties:{formatted:'Bengaluru, Karnataka, India',lat:12.97,lon:77.59}},{properties:{formatted:'Invalid',lat:null,lon:null}}]})
+  });
+  const r=await worker.fetch(new Request('https://fieldwork.test/api/geocode?q=Benga'),{GEOAPIFY_API_KEY:'test-only'});
+  assert.equal(r.status,200);
+  assert.deepEqual(await r.json(),{locations:[{label:'Bengaluru, Karnataka, India',lat:12.97,lon:77.59}]});
+  assert.equal(fakeFetch.mock.callCount(),1);
+});
+test('Autocomplete provider failure returns a readable JSON error',async(t)=>{
+  t.mock.method(globalThis,'fetch',async()=>new Response('',{status:503}));
+  const r=await worker.fetch(new Request('https://fieldwork.test/api/geocode?q=Hyd'),{GEOAPIFY_API_KEY:'test-only'});
+  assert.equal(r.status,502);assert.match((await r.json()).error,/503/);
+});

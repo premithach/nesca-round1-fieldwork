@@ -1,0 +1,14 @@
+{
+  "name": "nesca-round1-fieldwork",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "npm run build && node --test test.mjs core.test.mjs",
+    "dev": "npm run build && node --env-file-if-exists=.env dev.mjs"
+  }
+}
