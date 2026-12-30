@@ -55,3 +55,8 @@ test('Both place providers link directly to Google Maps coordinate pins',async(t
     const map=new URL(results[0].url);assert.equal(map.origin,'https://www.google.com');assert.equal(map.pathname,'/maps/search/');assert.equal(map.searchParams.get('api'),'1');assert.equal(map.searchParams.get('query'),lat+','+lon);
   }
 });
+
+test('Radius must be explicitly selected',async()=>{
+  const res=await call('/api/places?lat=12.97&lon=77.59&q=cafe');
+  assert.equal(res.status,400);assert.match((await res.json()).error,/radius/i);
+});

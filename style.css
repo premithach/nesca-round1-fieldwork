@@ -99,3 +99,8 @@ h1{font-size:clamp(32px,4.5vw,46px);line-height:1.12;letter-spacing:-1.8px;margi
 @media(prefers-reduced-motion:reduce){.skeleton-line{animation:none;background:#e7ece8}}
 .panel .radius-field{width:112px}.custom-radius-field{width:130px;flex:0 0 130px;min-width:0}.custom-radius-field input{appearance:textfield}
 @media(max-width:650px){.panel .radius-field{width:104px;flex:0 0 104px}.custom-radius-field{flex:1;min-width:104px}}
+
+.panel select:invalid{color:#7b8980}
+.panel select option{color:var(--ink)}
+.panel select[aria-invalid=true]{border-color:#c7584b;background-color:#fffafa}
+.panel select[aria-invalid=true]:focus{box-shadow:0 0 0 3px #eac0ba60}
