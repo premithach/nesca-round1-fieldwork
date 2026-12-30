@@ -25,3 +25,18 @@ test('Autocomplete provider failure returns a readable JSON error',async(t)=>{
   const r=await worker.fetch(new Request('https://fieldwork.test/api/geocode?q=Hyd'),{GEOAPIFY_API_KEY:'test-only'});
   assert.equal(r.status,502);assert.match((await r.json()).error,/503/);
 });
+
+test('Custom radius validation rejects invalid, excessive, and fractional-meter inputs',async()=>{
+  for(const r of ['','0','499','25001','NaN','Infinity','1000.5','1234','-1000']){
+    const res=await call('/api/places?lat=12.97&lon=77.59&q=pharmacies&radius='+r);
+    assert.equal(res.status,400,r);
+  }
+});
+test('Supported custom and preset radii reach Geoapify with correct circle filters',async(t)=>{
+  const radii=[500,1200,3000,10000,25000];let i=0;
+  t.mock.method(globalThis,'fetch',async(url)=>{
+    const u=new URL(url);assert.equal(u.searchParams.get('filter'),'circle:77.59,12.97,'+radii[i++]);return Response.json({features:[]})
+  });
+  for(const radius of radii){const res=await worker.fetch(new Request('https://fieldwork.test/api/places?lat=12.97&lon=77.59&q=pharmacies&radius='+radius),{GEOAPIFY_API_KEY:'test-only'});assert.equal(res.status,200);assert.deepEqual((await res.json()).results,[])}
+  assert.equal(i,radii.length);
+});

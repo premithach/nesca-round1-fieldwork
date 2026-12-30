@@ -31,8 +31,8 @@ export default {async fetch(req,env){
       return json(res,200,{locations:(data.results??[]).map(f=>({label:[f.name,f.admin1,f.country].filter(Boolean).join(', '),lon:f.longitude,lat:f.latitude}))});
     }
     if(u.pathname==='/api/places'){
-      let coords,query;const radius=Number(p.get('radius')||3000);
-      try{coords=coordinates(p.get('lat'),p.get('lon'));if(![1000,3000,5000].includes(radius))throw Error('Select a supported radius.');query=buildOverpass(p.get('q')||'',...coords,radius)}catch(e){return json(res,400,{error:e.message})}
+      let coords,query;const radius=Number(p.get('radius')??3000);
+      try{coords=coordinates(p.get('lat'),p.get('lon'));if(!Number.isInteger(radius)||radius<500||radius>25000||radius%100!==0)throw Error('Select a radius from 0.5 to 25 km (1 decimal max).');query=buildOverpass(p.get('q')||'',...coords,radius)}catch(e){return json(res,400,{error:e.message})}
       // Geoapify is preferred for both category and named place search when configured.
       const classified=classify(p.get('q')||'');
       const category=classified.category?.[0],geoCategory=geoCategories[category];
